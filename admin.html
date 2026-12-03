@@ -92,6 +92,65 @@
       </div>
     </section>
 
+    <section class="panel" id="musicPanel">
+      <div class="list-head">
+        <h2>🎵 크리스마스 음악 <span class="count" id="musicCount">0</span></h2>
+        <span class="hintline" id="musicSaved">바꾸면 바로 저장되고 미디어월에 반영돼요</span>
+      </div>
+
+      <div class="remote">
+        <span class="remote-label">미디어월 원격 조작</span>
+        <button class="btn" data-mcmd="prev" title="이전 곡">⏮ 이전</button>
+        <button class="btn primary" data-mcmd="play" title="재생">▶ 재생</button>
+        <button class="btn" data-mcmd="pause" title="일시정지">⏸ 일시정지</button>
+        <button class="btn" data-mcmd="next" title="다음 곡">⏭ 다음</button>
+        <button class="btn" data-mcmd="stop" title="정지">⏹ 정지</button>
+      </div>
+
+      <div class="grid music-grid">
+        <label class="switch">음악 사용
+          <input type="checkbox" id="mOn" checked>
+        </label>
+        <label class="switch">미디어월 열면 자동 재생
+          <input type="checkbox" id="mAuto" checked>
+        </label>
+        <label class="switch">섞어 듣기 (랜덤)
+          <input type="checkbox" id="mShuffle">
+        </label>
+        <label>반복 방식
+          <select id="mRepeat">
+            <option value="all">전체 반복 (계속 반복)</option>
+            <option value="one">한 곡 반복</option>
+            <option value="off">한 번만 재생 (반복 안 함)</option>
+          </select>
+        </label>
+        <label><span>음량 <b id="mVolVal">60</b>%</span>
+          <input type="range" id="mVol" min="0" max="100" step="5" value="60">
+        </label>
+        <label><span>곡 사이 쉬는 시간 <b id="mGapVal">2</b>초</span>
+          <input type="range" id="mGap" min="0" max="10" step="1" value="2">
+        </label>
+      </div>
+
+      <div class="track-tools">
+        <button class="btn" id="mAllOn">모두 켜기</button>
+        <button class="btn" id="mAllOff">모두 끄기</button>
+        <button class="btn" id="mResetOrder">순서 처음대로</button>
+        <button class="btn" id="mStopPreview" hidden>⏹ 미리듣기 멈춤</button>
+      </div>
+      <ol class="tracks" id="trackList"></ol>
+
+      <div class="add-track">
+        <h3>내 음악 추가 <small>(MP3 등 음악 파일 주소, 최대 8곡)</small></h3>
+        <div class="add-row">
+          <input type="text" id="mAddTitle" maxlength="40" placeholder="곡 제목">
+          <input type="url" id="mAddUrl" maxlength="300" placeholder="https://… .mp3  또는  music/파일이름.mp3">
+          <button class="btn primary" id="mAddBtn">추가</button>
+        </div>
+        <p class="small">저장소의 <b>music</b> 폴더에 MP3 파일을 올리면 <b>music/파일이름.mp3</b> 로 넣을 수 있어요. 저작권이 있는 음원은 사용 허락을 받은 것만 넣어 주세요.</p>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="list-head">
         <h2>이 기기에 저장된 방명록 <span class="count" id="countText">0</span></h2>
@@ -111,6 +170,7 @@
   <script src="js/shapes.js"></script>
   <script src="js/relay.js"></script>
   <script src="js/seed-data.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

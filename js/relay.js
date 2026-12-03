@@ -231,6 +231,7 @@
       if (env.k === 'r') { onEvent('reseed', {}, env); return; }
       if (env.k === 'dd') { onEvent('delete', { id: env.id }, env); return; }
       if (env.k === 'hello') { onEvent('hello', {}, env); return; }
+      if (env.k === 'm') { onEvent('music', { a: env.a, id: env.id, t: env.t }, env); return; }
     };
   }
 

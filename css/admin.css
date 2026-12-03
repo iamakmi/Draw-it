@@ -217,3 +217,75 @@ input[type="range"] { width: 100%; accent-color: #6C4CE0; cursor: pointer; margi
   z-index: 20;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===================================================== 크리스마스 음악 */
+.remote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: rgba(142, 107, 255, .08);
+}
+.remote-label { font-size: 13px; font-weight: 800; margin-right: 4px; }
+.music-grid { margin-bottom: 16px; }
+#musicPanel.music-off .tracks,
+#musicPanel.music-off .remote { opacity: .45; }
+
+.track-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+.tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.track {
+  display: grid;
+  grid-template-columns: 28px 26px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .7);
+  border: 1px solid rgba(120, 100, 170, .14);
+  transition: opacity 160ms ease, background 160ms ease;
+}
+.track.off { opacity: .45; }
+.track.previewing { background: #F3EEFF; border-color: rgba(108, 76, 224, .4); }
+.tk-on input { width: 18px; height: 18px; accent-color: #6C4CE0; cursor: pointer; }
+.tk-no { font-size: 12px; font-weight: 800; color: #8A80A6; text-align: center; }
+.tk-name { display: flex; flex-direction: column; min-width: 0; }
+.tk-name b { font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tk-name small { font-size: 11.5px; color: #8A80A6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tk-len { font-size: 12px; font-weight: 700; color: #8A80A6; font-variant-numeric: tabular-nums; }
+.tk-btns { display: flex; gap: 4px; }
+.ib {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 100, 170, .22);
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.ib:hover:not(:disabled) { background: #F3EEFF; }
+.ib:disabled { opacity: .3; cursor: default; }
+.ib.danger { color: #B3354F; }
+
+.add-track { margin-top: 18px; padding-top: 14px; border-top: 1px dashed rgba(120, 100, 170, .25); }
+.add-track h3 { margin: 0 0 10px; font-size: 15px; }
+.add-track h3 small { font-weight: 600; color: #8A80A6; font-size: 12px; }
+.add-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(200px, 2.4fr) auto; gap: 8px; }
+.add-row input {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 100, 170, .25);
+  font: inherit;
+  font-size: 14px;
+}
+.add-track .small { font-size: 12px; color: #8A80A6; margin: 8px 0 0; }
+
+@media (max-width: 640px) {
+  .track { grid-template-columns: 26px 1fr auto; }
+  .tk-no, .tk-len { display: none; }
+  .tk-btns { grid-column: 1 / -1; justify-content: flex-end; }
+  .add-row { grid-template-columns: 1fr; }
+}

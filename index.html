@@ -144,8 +144,16 @@
     </div>
   </aside>
 
+  <!-- 지금 나오는 음악 -->
+  <div class="now-playing hidden" id="nowPlaying" aria-live="polite">
+    <span class="np-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="np-title" id="npTitle">음악</span>
+    <button class="np-btn" id="npToggle" type="button" title="재생/일시정지" aria-label="재생/일시정지">❚❚</button>
+    <button class="np-btn" id="npNext" type="button" title="다음 곡" aria-label="다음 곡">⏭</button>
+  </div>
+
   <div class="badge" id="countBadge"><span id="countNum">0</span> bubbles</div>
-  <div class="hint" id="hint"><b>T</b> 테마 · <b>H</b> 화면 숨기기 · <b>Q</b> QR 숨기기</div>
+  <div class="hint" id="hint"><b>T</b> 테마 · <b>H</b> 화면 숨기기 · <b>Q</b> QR 숨기기 · <b>M</b> 음악</div>
 
   <!-- 터치 전용 버튼 (태블릿·스마트폰에서 단축키 대신 사용) -->
   <div class="touchbar" id="touchbar" role="toolbar" aria-label="화면 조작">
@@ -163,6 +171,9 @@
     </button>
     <button class="tb" data-act="hide" title="화면 깔끔하게" aria-label="화면 깔끔하게">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+    </button>
+    <button class="tb" data-act="music" id="tbMusic" title="크리스마스 음악 재생/일시정지 (M)" aria-label="음악 재생/일시정지">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
     </button>
     <button class="tb" data-act="fullscreen" title="전체화면 전환 (F)" aria-label="전체화면 전환">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
@@ -222,6 +233,23 @@
       <span>QR 코드 표시</span>
       <input type="checkbox" id="qsQrVis" checked>
     </label>
+    <div class="qs-sep">🎵 크리스마스 음악</div>
+    <label class="qs-row switch">
+      <span>음악 켜기</span>
+      <input type="checkbox" id="qsMusicOn" checked>
+    </label>
+    <label class="qs-row">
+      <span>음량 <b id="qsVolVal">60%</b></span>
+      <input type="range" id="qsMusicVol" min="0" max="100" step="5" value="60">
+    </label>
+    <label class="qs-row">
+      <span>반복</span>
+      <select id="qsMusicRepeat">
+        <option value="all">전체 반복</option>
+        <option value="one">한 곡 반복</option>
+        <option value="off">한 번만 (반복 안 함)</option>
+      </select>
+    </label>
     <div class="qs-foot">
       <a href="admin.html" target="_blank" rel="noopener" class="qs-link">전체 관리자 페이지 열기 ↗</a>
     </div>
@@ -234,6 +262,7 @@
   <script src="js/shapes.js"></script>
   <script src="js/relay.js"></script>
   <script src="js/seed-data.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/display.js"></script>
 </body>
 </html>

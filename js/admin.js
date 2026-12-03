@@ -17,7 +17,8 @@
     qrVisible: true,
     fontScale: 100,
     title: '방명록',
-    subtitle: "What's on your mind? Fill your bubble!"
+    subtitle: "What's on your mind? Fill your bubble!",
+    music: null
   };
 
   var ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -231,7 +232,187 @@
     renderQR(drawUrlFor(state.room));
     renderRooms();
     applySettingsUI(state.settings);
+    renderMusic();
     renderList();
+  }
+
+  function safePublish(kind, extra) {
+    try {
+      return RL.publishEvent(RL.topicFor(state.room), kind, extra).catch(function () {});
+    } catch (e) {
+      toast('설정이 너무 커서 다른 기기에는 보내지 못했어요 (이 기기에는 저장됨)');
+      return Promise.resolve();
+    }
+  }
+
+  /* ============================================================ 크리스마스 음악 */
+
+  var MU = window.DrawItMusic;
+  var preview = null;       // 이 기기에서 미리듣기
+  var previewId = null;
+
+  function musicCfg() { return MU.norm(state.settings.music); }
+
+  var musicTimer = null;
+  function saveMusic(patch, quiet) {
+    var m = Object.assign(musicCfg(), patch || {});
+    state.settings = Object.assign({}, state.settings, { music: MU.norm(m) });
+    writeJSON('drawit:settings', state.settings);
+    renderMusic();
+    if (preview) preview.setSettings(Object.assign({}, state.settings.music, { on: true }));
+    clearTimeout(musicTimer);
+    musicTimer = setTimeout(function () {
+      safePublish('s', { v: state.settings });
+      if (!quiet) toast('음악 설정을 저장했어요');
+    }, quiet ? 500 : 150);
+  }
+
+  function renderMusic() {
+    if (!MU || !$('#trackList')) return;
+    var m = musicCfg();
+    $('#mOn').checked = m.on;
+    $('#mAuto').checked = m.autoplay;
+    $('#mShuffle').checked = m.shuffle;
+    $('#mRepeat').value = m.repeat;
+    $('#mVol').value = m.volume;
+    $('#mVolVal').textContent = m.volume;
+    $('#mGap').value = m.gap;
+    $('#mGapVal').textContent = m.gap;
+    $('#musicPanel').classList.toggle('music-off', !m.on);
+
+    var list = MU.allTracks(m);
+    $('#musicCount').textContent = list.filter(function (t) { return t.on; }).length + ' / ' + list.length;
+    $('#trackList').innerHTML = list.map(function (t, i) {
+      var len = t.kind === 'synth' ? MU.fmtTime(MU.songLength(t.song)) : '내 음악';
+      var playingHere = previewId === t.id;
+      return '<li class="track' + (t.on ? '' : ' off') + (playingHere ? ' previewing' : '') + '" data-id="' + esc(t.id) + '">' +
+        '<label class="tk-on" title="이 곡 켜기/끄기"><input type="checkbox" data-tk="on"' + (t.on ? ' checked' : '') + '></label>' +
+        '<span class="tk-no">' + (i + 1) + '</span>' +
+        '<span class="tk-name"><b>' + esc(t.title) + '</b><small>' + esc(t.kind === 'synth' ? t.en : t.url) + '</small></span>' +
+        '<span class="tk-len">' + len + '</span>' +
+        '<span class="tk-btns">' +
+          '<button class="ib" data-tk="preview" title="이 기기에서 미리듣기">' + (playingHere ? '⏹' : '🎧') + '</button>' +
+          '<button class="ib" data-tk="wall" title="미디어월에서 이 곡 재생">📺</button>' +
+          '<button class="ib" data-tk="up" title="위로"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button class="ib" data-tk="down" title="아래로"' + (i === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          (t.kind === 'url' ? '<button class="ib danger" data-tk="del" title="삭제">✕</button>' : '') +
+        '</span>' +
+      '</li>';
+    }).join('');
+    $('#mStopPreview').hidden = !previewId;
+  }
+
+  function sendMusic(a, id) {
+    var extra = { a: a, t: Date.now() };
+    if (id) extra.id = id;
+    safePublish('m', extra);
+    var names = { play: '재생', pause: '일시정지', next: '다음 곡', prev: '이전 곡', stop: '정지' };
+    toast('미디어월에 「' + (names[a] || a) + '」 신호를 보냈어요');
+  }
+
+  function stopPreview() {
+    if (preview) preview.stop();
+    previewId = null;
+    renderMusic();
+  }
+
+  function startPreview(id) {
+    if (!preview) {
+      preview = new MU.Player({
+        settings: Object.assign({}, musicCfg(), { on: true }),
+        onChange: function (info) {
+          var was = previewId;
+          previewId = info.playing ? info.id : null;
+          if (was !== previewId) renderMusic();
+        }
+      });
+      // 미리듣기는 한 곡만 듣고 멈춥니다
+      preview.onEnded = function () { this.stop(); };
+    }
+    preview.setSettings(Object.assign({}, musicCfg(), { on: true, repeat: 'off', off: [] }));
+    preview.unlock().then(function () { preview.play(id); });
+  }
+
+  function moveTrack(id, dir) {
+    var m = musicCfg();
+    var ids = MU.allTracks(m).map(function (t) { return t.id; });
+    var i = ids.indexOf(id);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+    saveMusic({ order: ids }, true);
+  }
+
+  if (MU && $('#musicPanel')) {
+    $('#mOn').addEventListener('change', function () { saveMusic({ on: this.checked }); });
+    $('#mAuto').addEventListener('change', function () { saveMusic({ autoplay: this.checked }); });
+    $('#mShuffle').addEventListener('change', function () { saveMusic({ shuffle: this.checked }); });
+    $('#mRepeat').addEventListener('change', function () { saveMusic({ repeat: this.value }); });
+    $('#mVol').addEventListener('input', function () {
+      $('#mVolVal').textContent = this.value;
+      saveMusic({ volume: Number(this.value) }, true);
+    });
+    $('#mGap').addEventListener('input', function () {
+      $('#mGapVal').textContent = this.value;
+      saveMusic({ gap: Number(this.value) }, true);
+    });
+    $('#mAllOn').addEventListener('click', function () { saveMusic({ off: [] }); });
+    $('#mAllOff').addEventListener('click', function () {
+      saveMusic({ off: MU.allTracks(musicCfg()).map(function (t) { return t.id; }) });
+    });
+    $('#mResetOrder').addEventListener('click', function () { saveMusic({ order: [] }); });
+    $('#mStopPreview').addEventListener('click', stopPreview);
+
+    document.querySelector('.remote').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mcmd]');
+      if (!b) return;
+      if (!musicCfg().on && b.dataset.mcmd !== 'stop') { toast('먼저 「음악 사용」을 켜 주세요'); return; }
+      sendMusic(b.dataset.mcmd);
+    });
+
+    $('#trackList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tk]');
+      if (!b) return;
+      var id = b.closest('[data-id]').dataset.id;
+      var act = b.dataset.tk;
+      if (act === 'on') {
+        var off = musicCfg().off.filter(function (x) { return x !== id; });
+        if (!b.checked) off.push(id);
+        saveMusic({ off: off }, true);
+      } else if (act === 'preview') {
+        if (previewId === id) stopPreview(); else startPreview(id);
+      } else if (act === 'wall') {
+        if (!musicCfg().on) { toast('먼저 「음악 사용」을 켜 주세요'); return; }
+        var m0 = musicCfg();
+        if (m0.off.indexOf(id) >= 0) saveMusic({ off: m0.off.filter(function (x) { return x !== id; }) }, true);
+        setTimeout(function () { sendMusic('play', id); }, 700);
+      } else if (act === 'up') moveTrack(id, -1);
+      else if (act === 'down') moveTrack(id, 1);
+      else if (act === 'del') {
+        if (!confirm('이 곡을 목록에서 지울까요?')) return;
+        var m = musicCfg();
+        if (previewId === id) stopPreview();
+        saveMusic({
+          custom: m.custom.filter(function (c) { return c.id !== id; }),
+          order: m.order.filter(function (x) { return x !== id; }),
+          off: m.off.filter(function (x) { return x !== id; })
+        });
+      }
+    });
+
+    $('#mAddBtn').addEventListener('click', function () {
+      var title = $('#mAddTitle').value.trim();
+      var url = $('#mAddUrl').value.trim();
+      if (!url) { toast('음악 주소를 넣어 주세요'); return; }
+      if (!/^(https?:\/\/|music\/|\.\/)/i.test(url)) { toast('https:// 로 시작하는 주소나 music/파일이름.mp3 형식으로 넣어 주세요'); return; }
+      var m = musicCfg();
+      if (m.custom.length >= MU.MAX_CUSTOM) { toast('내 음악은 최대 ' + MU.MAX_CUSTOM + '곡까지 넣을 수 있어요'); return; }
+      var id = 'u' + Date.now().toString(36);
+      m.custom.push({ id: id, t: title || ('내 음악 ' + (m.custom.length + 1)), u: url });
+      saveMusic({ custom: m.custom });
+      $('#mAddTitle').value = '';
+      $('#mAddUrl').value = '';
+    });
   }
 
   $('#cardList').addEventListener('click', function (e) {
@@ -241,7 +422,7 @@
     state.drawings = state.drawings.filter(function (d) { return d.id !== id; });
     writeJSON(roomKey('drawings'), state.drawings);
     renderList();
-    RL.publishEvent(RL.topicFor(state.room), 'dd', { id: id }).catch(function () {});
+    safePublish('dd', { id: id });
     toast('삭제했어요');
   });
 
@@ -264,7 +445,7 @@
   });
 
   $('#saveSettings').addEventListener('click', function () {
-    var next = {
+    var next = Object.assign({}, state.settings, {
       theme: $('#themeSel').value,
       qrPosition: $('#qrPosSel').value,
       titlePosition: $('#titlePosSel') ? $('#titlePosSel').value : 'top-center',
@@ -272,11 +453,11 @@
       fontScale: $('#fontScaleInp') ? Number($('#fontScaleInp').value) || 100 : 100,
       title: $('#titleInp').value.trim() || '방명록',
       subtitle: $('#subtitleInp').value
-    };
+    });
     state.settings = next;
     writeJSON('drawit:settings', next);
     applySettingsUI(next);
-    RL.publishEvent(RL.topicFor(state.room), 's', { v: next }).catch(function () {});
+    safePublish('s', { v: next });
     toast('설정을 저장했어요');
   });
 

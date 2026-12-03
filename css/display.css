@@ -1262,3 +1262,103 @@ body.ui-hidden .touch-show {
     display: none;
   }
 }
+/* =====================================================================
+ * 크리스마스 음악 — 지금 나오는 곡 표시 · 음악 버튼
+ * ===================================================================== */
+.now-playing {
+  position: fixed;
+  z-index: 8;
+  top: 74px;
+  right: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(46vw, 340px);
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  border: 1px solid var(--panel-line);
+  box-shadow: 0 10px 26px rgba(90, 66, 150, .12);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  transition: opacity 320ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.now-playing.hidden,
+body.ui-hidden .now-playing {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+.np-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.np-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex: none;
+}
+
+.np-eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #FF8FC0, #8E6BFF);
+  animation: npEq 900ms ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+
+.np-eq i:nth-child(2) { animation-delay: -300ms; }
+.np-eq i:nth-child(3) { animation-delay: -600ms; }
+
+.now-playing.paused .np-eq i {
+  animation-play-state: paused;
+  transform: scaleY(.3);
+}
+
+@keyframes npEq {
+  from { transform: scaleY(.25); }
+  to { transform: scaleY(1); }
+}
+
+.np-btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(142, 107, 255, .14);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.np-btn:active { transform: scale(.92); }
+
+.tb.on {
+  color: #8E6BFF;
+}
+
+.qs-sep {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(120, 100, 170, .16);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-eq i { animation: none; }
+}

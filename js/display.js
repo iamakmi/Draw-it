@@ -18,7 +18,8 @@
     qrVisible: true,
     fontScale: 100,
     title: '방명록',
-    subtitle: "What's on your mind? Fill your bubble!"
+    subtitle: "What's on your mind? Fill your bubble!",
+    music: null
   };
 
   var ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -57,6 +58,10 @@
     touchShow: qs('#touchShow'),
     quickSettings: qs('#quickSettings'),
     badge: qs('#countBadge'),
+    nowPlaying: qs('#nowPlaying'),
+    npTitle: qs('#npTitle'),
+    npToggle: qs('#npToggle'),
+    tbMusic: qs('#tbMusic'),
     hint: qs('#hint')
   };
 
@@ -914,8 +919,96 @@
       el.topbar.classList.remove('tpos-top-center', 'tpos-top-left', 'tpos-top-right', 'tpos-bottom-center', 'tpos-bottom-left', 'tpos-bottom-right', 'tpos-center');
       if (tpos !== 'top-center') el.topbar.classList.add('tpos-' + tpos);
     }
+    applyMusic();
     syncQuickSettingsUI();
     setTimeout(relayout, 60);
+  }
+
+  /* -------------------------------------------------------------- 크리스마스 음악 */
+
+  var MU = window.DrawItMusic;
+  var player = null;
+  var musicStarted = false;   // 자동재생을 한 번 시도했는지
+
+  function musicSettings() {
+    return MU ? MU.norm(state.settings.music) : null;
+  }
+
+  function onMusicChange(info) {
+    if (!el.nowPlaying) return;
+    var m = musicSettings();
+    var show = m && m.on && !!info.id;
+    el.nowPlaying.classList.toggle('hidden', !show);
+    el.nowPlaying.classList.toggle('paused', !info.playing);
+    if (el.npTitle) el.npTitle.textContent = info.title || '';
+    if (el.npToggle) el.npToggle.textContent = info.playing ? '❚❚' : '▶';
+    if (el.tbMusic) el.tbMusic.classList.toggle('on', !!info.playing);
+  }
+
+  function applyMusic() {
+    if (!MU) return;
+    var m = musicSettings();
+    if (!player) player = new MU.Player({ settings: m, onChange: onMusicChange });
+    else player.setSettings(m);
+    if (el.tbMusic) el.tbMusic.hidden = !m.on;
+    if (!m.on) { onMusicChange({ playing: false, id: null }); return; }
+    if (m.autoplay && !musicStarted) tryAutoplay();
+  }
+
+  function tryAutoplay() {
+    if (!player || musicStarted) return;
+    var m = musicSettings();
+    if (!m.on || !m.autoplay) return;
+    player.unlock().then(function () {
+      if (musicStarted) return;
+      if (!player.isLocked()) { musicStarted = true; player.play(); }
+      else toast('🎵 화면을 한 번 터치하면 크리스마스 음악이 시작돼요');
+    }).catch(function () {});
+  }
+
+  /* 브라우저는 사용자가 한 번 터치(클릭)해야 소리를 낼 수 있어요 */
+  function setupMusicUnlock() {
+    var once = function () {
+      if (!player) return;
+      var m = musicSettings();
+      player.unlock().then(function () {
+        if (!musicStarted && m.on && m.autoplay) { musicStarted = true; player.play(); }
+      }).catch(function () {});
+    };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+      document.addEventListener(ev, once, { passive: true });
+    });
+  }
+
+  function musicToggle() {
+    if (!player) return;
+    var m = musicSettings();
+    if (!m.on) { toast('관리자에서 음악이 꺼져 있어요'); return; }
+    musicStarted = true;
+    player.unlock().then(function () { player.toggle(); });
+  }
+
+  function musicCommand(p) {
+    if (!player || !p) return;
+    // 오래된 명령(채널에 남아 있던 기록)은 무시
+    if (p.t && Math.abs(Date.now() - p.t) > 20000) return;
+    var m = musicSettings();
+    if (!m.on && p.a !== 'stop') return;
+    musicStarted = true;
+    var run = function () {
+      if (p.a === 'play') player.play(p.id || null);
+      else if (p.a === 'pause') player.pause();
+      else if (p.a === 'toggle') player.toggle();
+      else if (p.a === 'next') player.next();
+      else if (p.a === 'prev') player.prev();
+      else if (p.a === 'stop') player.stop();
+    };
+    if (player.isLocked()) {
+      player.unlock().then(function () {
+        if (player.isLocked()) toast('🎵 미디어월 화면을 한 번 터치해 주세요 (브라우저 소리 제한)');
+        run();
+      });
+    } else run();
   }
 
   /* -------------------------------------------------------------- 실시간 연결 */
@@ -963,6 +1056,10 @@
     }
     if (kind === 'delete') {
       removeCard(payload.id);
+      return;
+    }
+    if (kind === 'music') {
+      musicCommand(payload);
       return;
     }
   }
@@ -1017,7 +1114,7 @@
     state.settings.theme = themes[(idx + 1) % themes.length];
     applySettings(state.settings);
     saveSettings();
-    if (RL) RL.publishEvent(RL.topicFor(state.room), 's', { v: state.settings }).catch(function () {});
+    if (RL) safePublish('s', { v: state.settings });
   }
 
   function toggleQR() {
@@ -1026,7 +1123,7 @@
     el.qrPanel.classList.toggle('hidden', !next);
     saveSettings();
     setTimeout(relayout, 460);
-    if (RL) RL.publishEvent(RL.topicFor(state.room), 's', { v: state.settings }).catch(function () {});
+    if (RL) safePublish('s', { v: state.settings });
   }
 
   function toggleUI() {
@@ -1063,13 +1160,37 @@
     if (tp) tp.value = s.titlePosition || 'top-center';
     if (qp) qp.value = s.qrPosition || 'bottom';
     if (qv) qv.checked = s.qrVisible !== false;
+    var m = musicSettings();
+    if (m) {
+      if (qs('#qsMusicOn')) qs('#qsMusicOn').checked = m.on;
+      if (qs('#qsMusicVol')) qs('#qsMusicVol').value = m.volume;
+      if (qs('#qsVolVal')) qs('#qsVolVal').textContent = m.volume + '%';
+      if (qs('#qsMusicRepeat')) qs('#qsMusicRepeat').value = m.repeat;
+    }
+  }
+
+  var musicPushTimer = null;
+  function pushMusicPatch(patch, soft) {
+    var m = Object.assign(musicSettings() || {}, patch);
+    state.settings.music = m;
+    applyMusic();
+    saveSettings();
+    clearTimeout(musicPushTimer);
+    musicPushTimer = setTimeout(function () {
+      if (RL) safePublish('s', { v: state.settings });
+    }, soft ? 500 : 0);
+  }
+
+  function safePublish(kind, extra) {
+    try { RL.publishEvent(RL.topicFor(state.room), kind, extra).catch(function () {}); }
+    catch (e) { /* 메시지가 너무 크면 이 기기에만 저장 */ }
   }
 
   function pushSettingsPatch(patch) {
     Object.assign(state.settings, patch);
     applySettings(state.settings);
     saveSettings();
-    if (RL) RL.publishEvent(RL.topicFor(state.room), 's', { v: state.settings }).catch(function () {});
+    if (RL) safePublish('s', { v: state.settings });
   }
 
   function setupTouchbar() {
@@ -1086,6 +1207,7 @@
       else if (act === 'hide') toggleUI();
       else if (act === 'fullscreen') toggleFullscreen();
       else if (act === 'settings') toggleQuickSettings();
+      else if (act === 'music') musicToggle();
       else if (act === 'fold') setFolded(true);
     });
     if (el.touchShow) {
@@ -1112,6 +1234,25 @@
     if (qs('#qsQrVis')) {
       qs('#qsQrVis').addEventListener('change', function () { pushSettingsPatch({ qrVisible: this.checked }); });
     }
+    if (qs('#qsMusicOn')) {
+      qs('#qsMusicOn').addEventListener('change', function () { pushMusicPatch({ on: this.checked }); });
+    }
+    if (qs('#qsMusicVol')) {
+      qs('#qsMusicVol').addEventListener('input', function () {
+        if (qs('#qsVolVal')) qs('#qsVolVal').textContent = this.value + '%';
+        pushMusicPatch({ volume: Number(this.value) }, true);
+      });
+    }
+    if (qs('#qsMusicRepeat')) {
+      qs('#qsMusicRepeat').addEventListener('change', function () { pushMusicPatch({ repeat: this.value }); });
+    }
+    if (el.npToggle) el.npToggle.addEventListener('click', function (e) { e.stopPropagation(); musicToggle(); });
+    if (qs('#npNext')) qs('#npNext').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!player) return;
+      musicStarted = true;
+      player.unlock().then(function () { player.next(); });
+    });
   }
 
   function setFolded(folded) {
@@ -1134,6 +1275,7 @@
     relayout();
     subscribe();
     setupTouchbar();
+    setupMusicUnlock();
 
     window.addEventListener('resize', function () {
       clearTimeout(boot._rt);
@@ -1154,6 +1296,7 @@
       if (k === 'h') toggleUI();
       else if (k === 'q') toggleQR();
       else if (k === 't') cycleTheme();
+      else if (k === 'm') musicToggle();
       else if (k === 'f') {
         if (document.fullscreenElement) document.exitFullscreen();
         else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
@@ -1169,7 +1312,8 @@
       drawUrl: function () { return state.drawUrl; },
       counts: function () { return { cards: state.cards.size, gaze: state.gaze.strength, target: !!state.gaze.el }; },
       addTestDrawing: function (d) { return addCard(d, { isNew: true }); },
-      switchRoom: switchRoom
+      switchRoom: switchRoom,
+      music: function () { return player; }
     };
   }
 
