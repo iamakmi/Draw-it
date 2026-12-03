@@ -1368,3 +1368,23 @@ body.ui-hidden .now-playing {
   left: 26px;
   top: calc(clamp(27px, 3.0vw, 41px) + 46px);
 }
+
+/* QR 패널 — QR 이미지와 「휴대폰 카메라로 스캔」만 깔끔하게 */
+.qr-panel {
+  padding: 0;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.qr-copy span,
+.qr-copy em,
+.qr-copy .qr-room {
+  display: none;
+}
+.qr-copy strong {
+  color: var(--ink);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .25);
+}
