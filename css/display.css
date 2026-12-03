@@ -1362,3 +1362,9 @@ body.ui-hidden .now-playing {
 @media (prefers-reduced-motion: reduce) {
   .np-eq i { animation: none; }
 }
+
+.now-playing.np-left {
+  right: auto;
+  left: 26px;
+  top: calc(clamp(27px, 3.0vw, 41px) + 46px);
+}

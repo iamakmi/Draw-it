@@ -919,6 +919,8 @@
       el.topbar.classList.remove('tpos-top-center', 'tpos-top-left', 'tpos-top-right', 'tpos-bottom-center', 'tpos-bottom-left', 'tpos-bottom-right', 'tpos-center');
       if (tpos !== 'top-center') el.topbar.classList.add('tpos-' + tpos);
     }
+    // 문자가 오른쪽 위에 있으면 음악 표시를 왼쪽 위(로고 아래)로 옮겨 겹치지 않게
+    if (el.nowPlaying) el.nowPlaying.classList.toggle('np-left', (state.settings.titlePosition || 'top-center') === 'top-right');
     applyMusic();
     syncQuickSettingsUI();
     setTimeout(relayout, 60);
