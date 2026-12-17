@@ -14,7 +14,7 @@
   'use strict';
 
   // 홈페이지(/draw/)에서 열면 같은 서버의 relay.php, 깃허브 등 다른 곳에서 열어도 똑똑똑.com 중계를 씀
-  var HOST = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/draw/relay/relay.php';
+  var HOST = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/g/relay/relay.php';
   var POLL_MS = 1200;         // 받기 간격 (화면이 보일 때)
   var MAX_BODY = 3800;        // 메시지 하나의 안전 한도 (바이트)
   var CHUNK_BYTES = 3300;     // 본문에 넣을 데이터 조각 크기
