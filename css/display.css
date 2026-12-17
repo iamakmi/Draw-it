@@ -1046,11 +1046,11 @@ body.ui-hidden .touch-show {
               filter: drop-shadow(0 0 6px rgba(255, 240, 200, .55)) drop-shadow(0 0 18px rgba(255, 220, 150, .25)); }
 .st-l-front { left: 6vw;   bottom: 5vh;  height: 69vh; animation-duration: 7.2s; animation-delay: -2s;
               filter: drop-shadow(0 0 10px rgba(255, 190, 60, .45)) drop-shadow(0 12px 20px rgba(0, 0, 0, .4)); }
-.st-l-small { left: 25vw;  bottom: 2vh;  height: 31vh; opacity: .95; animation-duration: 6.4s; animation-delay: -4s; }
+.st-l-small { left: 25vw;  bottom: 36vh; height: 31vh; opacity: .95; animation-duration: 6.4s; animation-delay: -4s; }
 /* 오른쪽: 뒤 별 트리(한 줄) · 앞 초록 지그재그 트리 (QR 상자 왼쪽) */
 .st-r-back  { right: -1.5vw; bottom: 7vh; height: 63vh; opacity: .85; animation-duration: 9s; animation-delay: -3s;
               filter: drop-shadow(0 0 8px rgba(120, 255, 160, .35)); }
-.st-r-front { right: 7vw;  bottom: 3vh;  height: 67vh; animation-duration: 7.8s; animation-delay: -1s;
+.st-r-front { right: 17vw; bottom: 15vh; height: 67vh; animation-duration: 7.8s; animation-delay: -1s;
               filter: drop-shadow(0 0 10px rgba(120, 255, 160, .35)) drop-shadow(0 12px 20px rgba(0, 0, 0, .4)); }
 @keyframes treeSway {
   0%, 100% { transform: rotate(-1.4deg); }
