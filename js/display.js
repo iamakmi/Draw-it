@@ -393,6 +393,22 @@
     return { cx: cx, minX: cx - halfW, maxX: cx + halfW, halfW: halfW };
   }
 
+  /* 큰 트리 양옆 작은 트리들(크리스마스 테마)의 화면 위치 — 방울을 걸 수 있는 삼각형 영역 */
+  function sideTreeAreas() {
+    var th = (state.settings && state.settings.theme) || document.documentElement.dataset.theme;
+    if (th !== 'christmas') return [];
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.side-trees .st'), function (im) {
+      if (!im.complete || !im.naturalWidth) return;
+      if (getComputedStyle(im).display === 'none') return;
+      var r = im.getBoundingClientRect();
+      if (r.width < 60 || r.height < 90) return;
+      // 그림 위 12%(꼭대기 별)부터 아래 90%(밑동 위)까지, 아래로 갈수록 넓어지는 삼각형
+      out.push({ cx: r.left + r.width / 2, top: r.top + r.height * 0.12, bottom: r.top + r.height * 0.9, halfW: r.width * 0.46 });
+    });
+    return out;
+  }
+
   function findHome(size, hasCaption, skipId) {
     var f = field();
     var xmas = isChristmas();
@@ -433,6 +449,27 @@
         }
         if (!best || score > best.score) best = { x: x, y: y, score: score, min: min };
       }
+    }
+    // 옆 작은 트리들 안쪽도 자리 후보 (다른 방울·QR·버튼과 겹치지 않는 가장 넓은 자리)
+    if (xmas) {
+      sideTreeAreas().forEach(function (st) {
+        for (var sy = st.top; sy + boxH <= st.bottom + size * 0.25; sy += step) {
+          var midY = sy + size * 0.5;
+          var tt = clamp((midY - st.top) / Math.max(1, st.bottom - st.top), 0, 1);
+          var half = st.halfW * (0.18 + tt * 0.82) - size * 0.32;   // 이 높이에서 트리 폭 안쪽
+          if (half < 0) continue;
+          for (var sx = st.cx - half - size * 0.5; sx <= st.cx + half - size * 0.5 + 0.1; sx += step) {
+            var nx = Math.max(f.x, Math.min(f.x + f.w - boxW, sx - (boxW - size) / 2));
+            if (sy < f.y - size * 0.3) continue;
+            var cand2 = { x: nx, y: sy, w: boxW, h: boxH };
+            var min2 = Infinity;
+            for (var a = 0; a < occupied.length; a++) { var ga = gapTo(cand2, occupied[a]); if (ga < min2) min2 = ga; }
+            for (var b2 = 0; b2 < reserved.length; b2++) { var gb = gapTo(cand2, reserved[b2]); if (gb < min2) min2 = gb; }
+            var score2 = min2 + Math.random() * 2.5;
+            if (!best || score2 > best.score) best = { x: nx, y: sy, score: score2, min: min2 };
+          }
+        }
+      });
     }
     if (!best) best = { x: f.x + (f.w - boxW) * 0.5, y: f.y + f.h * 0.3, min: -999 };
     return { x: best.x, y: best.y, min: best.min, boxW: boxW, boxH: boxH };
@@ -1082,6 +1119,15 @@
     clearAll(false);
     loadDrawings().forEach(function (d) { addCard(d, { instant: true }); });
     relayout();
+    // 옆 작은 트리 그림이 늦게 뜨면, 뜬 뒤에 방울 자리를 다시 나눔
+    (function () {
+      var pend = 0, t = null;
+      Array.prototype.forEach.call(document.querySelectorAll('.side-trees .st'), function (im) {
+        if (im.complete && im.naturalWidth) return;
+        pend++;
+        im.addEventListener('load', function () { clearTimeout(t); t = setTimeout(relayout, 120); }, { once: true });
+      });
+    })();
     subscribe();
   }
 
