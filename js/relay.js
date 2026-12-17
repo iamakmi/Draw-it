@@ -1,20 +1,21 @@
 /* =====================================================================
  * DRAW IT — 실시간 중계 (서버 없는 정적 웹앱용)
  *
- *  ntfy.sh 의 공개 pub/sub 채널을 HTTPS 443 포트로 사용합니다.
- *    · 보내기 : POST https://ntfy.sh/<topic>          (본문 = 작은 JSON)
- *    · 받기    : WebSocket wss://ntfy.sh/<topic>/ws   (끊기면 자동 재연결)
- *               + 보조 수단으로 HTTP 폴링          (WebSocket 이 막힌 망에서도 동작)
+ *  똑똑똑.com(Hostinger PHP)의 전용 중계 서버 draw/relay/relay.php 를 씁니다.
+ *  (예전 ntfy.sh 공개 서버는 같은 와이파이에서 많이 보내면 횟수 제한으로 막혀서 바꿈)
+ *    · 보내기 : POST relay.php?t=<topic>              (본문 = 작은 JSON)
+ *    · 받기    : GET  relay.php?t=<topic>&after=<커서> 를 짧은 간격으로 반복(폴링)
  *
- *  ntfy 메시지 하나는 4KB 를 넘을 수 없어서,
+ *  메시지 하나를 4KB 안쪽으로 맞추려고,
  *   · 그림의 좌표를 3자리(0.001) 정수 + 36진수 문자로 압축하고
  *   · 그래도 길면 여러 메시지로 나눠 보내고 받는 쪽에서 이어 붙입니다.
  * ===================================================================== */
 (function (root) {
   'use strict';
 
-  var HOST = 'https://ntfy.sh';
-  var WS = 'wss://ntfy.sh';
+  // 홈페이지(/draw/)에서 열면 같은 서버의 relay.php, 깃허브 등 다른 곳에서 열어도 똑똑똑.com 중계를 씀
+  var HOST = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/draw/relay/relay.php';
+  var POLL_MS = 1200;         // 받기 간격 (화면이 보일 때)
   var MAX_BODY = 3800;        // 메시지 하나의 안전 한도 (바이트)
   var CHUNK_BYTES = 3300;     // 본문에 넣을 데이터 조각 크기
 
@@ -131,7 +132,7 @@
   /* ============================================================ 보내기 */
 
   function post(topic, body) {
-    return fetch(HOST + '/' + topic, {
+    return fetch(HOST + '?t=' + encodeURIComponent(topic), {
       method: 'POST',
       body: body,
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -239,66 +240,48 @@
 
   function connect(room, onEvent, onStatus) {
     var topic = topicFor(room);
-    var ws = null;
     var stopped = false;
-    var retry = 0;
-    var pollTimer = null;
     var feed = makeReceiver(onEvent, room);
-    var lastPoll = 0;
+    var cursor = '';          // 마지막으로 받은 메시지 번호
+    var timer = null;
+    var fails = 0;
+    var lastStatus = '';
 
-    function status(s) { if (onStatus) onStatus(s); }
-    function schedule() {
+    function status(s) { if (s !== lastStatus) { lastStatus = s; if (onStatus) onStatus(s); } }
+
+    function next(ms) {
       if (stopped) return;
-      retry = Math.min(10000, 800 + retry * 1.7);
-      setTimeout(open, retry);
+      clearTimeout(timer);
+      timer = setTimeout(poll, ms);
     }
 
-    function open() {
-      if (stopped) return;
-      var url = WS + '/' + topic + '/ws?since=2h';
-      try { ws = new WebSocket(url); } catch (e) { status('closed'); schedule(); return; }
-      ws.onopen = function () { retry = 0; status('open'); };
-      ws.onmessage = function (ev) {
-        var obj = null;
-        try { obj = JSON.parse(ev.data); } catch (e) { return; }
-        if (!obj || obj.event !== 'message' || obj.message == null) return;
-        feed(obj.message);
-      };
-      ws.onclose = function () { status('closed'); schedule(); };
-      ws.onerror = function () { try { ws.close(); } catch (e) { /* ignore */ } };
-    }
-
-    /* WebSocket 이 막힌 환경(학교·회사 망 등)을 위한 폴링 보조 수단 */
     function poll() {
       if (stopped) return;
-      lastPoll = Date.now();
-      fetch(HOST + '/' + topic + '/json?poll=1&since=1h&cache=no', { cache: 'no-store' })
-        .then(function (r) { return r.text(); })
-        .then(function (text) {
-          text.split('\n').forEach(function (line) {
-            line = line.trim();
-            if (!line) return;
-            var obj = null;
-            try { obj = JSON.parse(line); } catch (e) { return; }
-            if (obj && obj.event === 'message' && obj.message != null) feed(obj.message);
-          });
+      // 처음엔 최근 2시간 메시지, 그 뒤로는 받은 것 다음부터
+      var q = cursor ? '&after=' + cursor : '&since=7200';
+      fetch(HOST + '?t=' + encodeURIComponent(topic) + q + '&_=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('relay ' + r.status); return r.json(); })
+        .then(function (data) {
+          fails = 0;
+          status('open');
+          if (data && data.c) cursor = String(data.c);
+          (data && data.msgs || []).forEach(function (m) { try { feed(m); } catch (e) { /* ignore */ } });
+          next(document.hidden ? POLL_MS * 4 : POLL_MS);
         })
-        .catch(function () { /* ignore */ });
+        .catch(function () {
+          fails++;
+          status('closed');
+          next(Math.min(10000, 1000 + fails * 1500));
+        });
     }
 
-    open();
     poll();
-    pollTimer = setInterval(function () {
-      var isOpen = ws && ws.readyState === 1;
-      if (!isOpen && Date.now() - lastPoll > 20000) poll();
-    }, 5000);
 
     return {
       topic: topic,
       close: function () {
         stopped = true;
-        clearInterval(pollTimer);
-        if (ws) { try { ws.close(); } catch (e) { /* ignore */ } }
+        clearTimeout(timer);
       }
     };
   }
