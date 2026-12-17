@@ -1240,11 +1240,12 @@ body.ui-hidden .touch-show {
 /* 양옆 작은 별빛 트리 — 큰 트리와 겹치지 않게 양쪽 가장자리에 (뒤 트리는 조금 높고 흐리게) */
 .starlight-side { position: absolute; inset: 0; pointer-events: none; }
 .starlight-side .sst { position: absolute; width: auto; display: block; }
-.sst-l-back  { left: -4vw; bottom: 17vh; height: 46vh; opacity: .8; }
-.sst-l-front { left: 1vw;  bottom: 2vh;  height: 63vh; }
-.sst-r-back  { right: -4vw; bottom: 19vh; height: 46vh; opacity: .8; }
-.sst-r-front { right: 2vw; bottom: 2vh;  height: 61vh; }
-@media (max-aspect-ratio: 3/2) { .sst-l-back, .sst-r-back { display: none; } .sst-l-front, .sst-r-front { height: 48vh; } }
+/* 1.5배 크기 — 앞 트리는 큰 트리와 겹치지 않게 바깥으로, 뒤 트리는 화면 가장자리에 반쯤 걸치게 */
+.sst-l-back  { left: -12vw; bottom: 14vh; height: 69vh; opacity: .8; }
+.sst-l-front { left: -9vw;  bottom: 0;    height: 94vh; }
+.sst-r-back  { right: -12vw; bottom: 16vh; height: 69vh; opacity: .8; }
+.sst-r-front { right: -8vw; bottom: 0;    height: 91vh; }
+@media (max-aspect-ratio: 3/2) { .sst-l-back, .sst-r-back { display: none; } .sst-l-front { left: -14vw; height: 66vh; } .sst-r-front { right: -14vw; height: 66vh; } }
 @media (orientation: portrait) { .starlight-side { display: none; } }
 
 .starlight-tree-wrap {
