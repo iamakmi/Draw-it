@@ -1237,6 +1237,16 @@ body.ui-hidden .touch-show {
   visibility: visible;
 }
 
+/* 양옆 작은 별빛 트리 — 큰 트리와 겹치지 않게 양쪽 가장자리에 (뒤 트리는 조금 높고 흐리게) */
+.starlight-side { position: absolute; inset: 0; pointer-events: none; }
+.starlight-side .sst { position: absolute; width: auto; display: block; }
+.sst-l-back  { left: -4vw; bottom: 17vh; height: 46vh; opacity: .8; }
+.sst-l-front { left: 1vw;  bottom: 2vh;  height: 63vh; }
+.sst-r-back  { right: -4vw; bottom: 19vh; height: 46vh; opacity: .8; }
+.sst-r-front { right: 2vw; bottom: 2vh;  height: 61vh; }
+@media (max-aspect-ratio: 3/2) { .sst-l-back, .sst-r-back { display: none; } .sst-l-front, .sst-r-front { height: 48vh; } }
+@media (orientation: portrait) { .starlight-side { display: none; } }
+
 .starlight-tree-wrap {
   position: absolute;
   left: 50%;

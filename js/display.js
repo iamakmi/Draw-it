@@ -215,88 +215,98 @@
     return th === 'christmas' || th === 'starlight';
   }
 
-  /* 별빛 크리스마스 트리 (퍼플 스파클 나선 트리 + Merry Christmas 캘리그라피) 렌더링 */
-  function paintStarlightTree() {
-    var cv = qs('#starlightCanvas');
-    if (!cv) return;
-    var ctx = cv.getContext('2d');
-    var W = cv.width, H = cv.height;
-    ctx.clearRect(0, 0, W, H);
+  /* =====================================================================
+   * 별빛 크리스마스 트리 (나선 스파클 트리 + Merry Christmas 캘리그라피)
+   *  · 가운데 큰 트리(보라) + 양옆 작은 트리 4그루(금빛·하늘빛 / 분홍빛·민트빛)
+   *  · 바탕 그림은 처음 한 번만 그리고, 반짝임(깜빡이는 빛 알갱이·나선을 따라 오르는 빛·
+   *    꼭대기 별)은 미리 만든 빛 알갱이 그림을 찍어서 가볍게 움직입니다.
+   * ===================================================================== */
+  var SPARKLE_PALETTES = {
+    purple: { light: [240, 185, 255], mid: [210, 120, 255], deep: [160, 60, 230], glow: [195, 110, 255] },
+    gold:   { light: [255, 228, 160], mid: [255, 192, 80],  deep: [232, 140, 20], glow: [255, 200, 95] },
+    ice:    { light: [195, 236, 255], mid: [115, 200, 255], deep: [40, 130, 240], glow: [120, 200, 255] },
+    pink:   { light: [255, 195, 228], mid: [255, 125, 195], deep: [236, 50, 150], glow: [255, 130, 200] },
+    mint:   { light: [195, 255, 228], mid: [115, 236, 185], deep: [30, 190, 135], glow: [115, 230, 185] }
+  };
+  function rgbaOf(c, a) { return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + a + ')'; }
 
-    var seed = 20261225;
+  // 트리 모양(가로 900 기준 좌표)
+  var SP_CX = 450, SP_TOP = 105, SP_BOT = 785, SP_H = SP_BOT - SP_TOP, SP_TURNS = 5.6;
+  function spiralAt(u) {
+    var angle = u * SP_TURNS * Math.PI * 2;
+    var coneR = 8 + u * 262;
+    return { x: SP_CX + Math.cos(angle) * coneR, y: SP_TOP + u * SP_H + Math.sin(angle) * (12 + u * 24), front: Math.sin(angle) };
+  }
+
+  function paintSparkleTree(cv, pal, opts) {
+    opts = opts || {};
+    var ctx = cv.getContext('2d');
+    var k = cv.width / 900;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    var dens = opts.density || 1;
+
+    var seed = opts.seed || 20261225;
     function rnd() {
       seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
       var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
-
-    var cx = W * 0.5;
-    var topY = 105;
-    var botY = 785;
-    var treeH = botY - topY;
+    var cx = SP_CX, topY = SP_TOP, botY = SP_BOT, treeH = SP_H;
 
     var bgGlow = ctx.createRadialGradient(cx, topY + treeH * 0.55, 20, cx, topY + treeH * 0.55, 390);
-    bgGlow.addColorStop(0, 'rgba(195, 110, 255, 0.25)');
-    bgGlow.addColorStop(0.5, 'rgba(130, 55, 200, 0.10)');
-    bgGlow.addColorStop(1, 'rgba(40, 10, 70, 0)');
+    bgGlow.addColorStop(0, rgbaOf(pal.glow, 0.25));
+    bgGlow.addColorStop(0.5, rgbaOf(pal.deep, 0.10));
+    bgGlow.addColorStop(1, rgbaOf(pal.deep, 0));
     ctx.fillStyle = bgGlow;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, 900, cv.height / k);
 
     var floorGlow = ctx.createRadialGradient(cx, botY + 18, 10, cx, botY + 18, 320);
-    floorGlow.addColorStop(0, 'rgba(235, 175, 255, 0.28)');
-    floorGlow.addColorStop(0.5, 'rgba(140, 60, 210, 0.10)');
-    floorGlow.addColorStop(1, 'rgba(20, 5, 35, 0)');
+    floorGlow.addColorStop(0, rgbaOf(pal.light, 0.28));
+    floorGlow.addColorStop(0.5, rgbaOf(pal.deep, 0.10));
+    floorGlow.addColorStop(1, rgbaOf(pal.deep, 0));
     ctx.fillStyle = floorGlow;
     ctx.beginPath();
     ctx.ellipse(cx, botY + 18, 320, 38, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    function drawGlowDot(x, y, r, alpha, tint) {
+    function drawGlowDot(x, y, r, alpha) {
       var g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
       g.addColorStop(0, 'rgba(255, 255, 255, ' + alpha + ')');
-      g.addColorStop(0.35, tint || 'rgba(240, 185, 255, ' + (alpha * 0.65) + ')');
-      g.addColorStop(1, 'rgba(180, 90, 255, 0)');
+      g.addColorStop(0.35, rgbaOf(pal.light, alpha * 0.65));
+      g.addColorStop(1, rgbaOf(pal.mid, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(x, y, r * 3.2, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(1, alpha * 1.15) + ')';
       ctx.beginPath();
       ctx.arc(x, y, r * 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    for (var i = 0; i < 1550; i++) {
+    var nDots = Math.round(1550 * dens);
+    for (var i = 0; i < nDots; i++) {
       var t = Math.pow(rnd(), 0.78);
       var y = topY + t * treeH;
       var maxR = (10 + t * 265) * (0.92 + 0.08 * Math.sin(t * Math.PI * 11));
       var spread = (rnd() - 0.5) * 2;
       var x = cx + spread * maxR * (0.35 + 0.65 * Math.pow(rnd(), 0.45));
-      var yy = y + (rnd() - 0.5) * 18;
-      var sz = 0.8 + Math.pow(rnd(), 2.4) * 3.2;
-      var al = 0.25 + rnd() * 0.7;
-      drawGlowDot(x, yy, sz, al);
+      drawGlowDot(x, y + (rnd() - 0.5) * 18, 0.8 + Math.pow(rnd(), 2.4) * 3.2, 0.25 + rnd() * 0.7);
     }
 
-    var turns = 5.6;
-    var steps = 920;
+    var steps = Math.round(920 * Math.max(0.6, dens));
     for (var s = 0; s < steps; s++) {
       var u = s / steps;
-      var angle = u * turns * Math.PI * 2;
-      var front = Math.sin(angle);
-      var ty = topY + u * treeH;
-      var coneR = 8 + u * 262;
-      var sx = cx + Math.cos(angle) * coneR;
-      var sy = ty + Math.sin(angle) * (12 + u * 24);
-
-      var scatter = (front > -0.2) ? 16 : 8;
-      for (var k = 0; k < 3; k++) {
-        var jx = sx + (rnd() - 0.5) * scatter * (0.5 + u);
-        var jy = sy + (rnd() - 0.5) * (scatter * 0.65);
-        var r = (front > 0 ? 1.5 + rnd() * 2.8 : 0.9 + rnd() * 1.6);
-        var a = (front > 0 ? 0.55 + rnd() * 0.45 : 0.2 + rnd() * 0.28);
+      var p = spiralAt(u);
+      var scatter = (p.front > -0.2) ? 16 : 8;
+      for (var kk = 0; kk < 3; kk++) {
+        var jx = p.x + (rnd() - 0.5) * scatter * (0.5 + u);
+        var jy = p.y + (rnd() - 0.5) * (scatter * 0.65);
+        var r = (p.front > 0 ? 1.5 + rnd() * 2.8 : 0.9 + rnd() * 1.6);
+        var a = (p.front > 0 ? 0.55 + rnd() * 0.45 : 0.2 + rnd() * 0.28);
         drawGlowDot(jx, jy, r, a);
       }
     }
@@ -313,73 +323,173 @@
       var fx = cx + fxr * (12 + fu * 265);
       var fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, frad * 2.2);
       fg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-      fg.addColorStop(0.25, 'rgba(250, 210, 255, 0.78)');
-      fg.addColorStop(0.55, 'rgba(210, 120, 255, 0.28)');
-      fg.addColorStop(1, 'rgba(160, 60, 230, 0)');
+      fg.addColorStop(0.25, rgbaOf(pal.light, 0.78));
+      fg.addColorStop(0.55, rgbaOf(pal.mid, 0.28));
+      fg.addColorStop(1, rgbaOf(pal.deep, 0));
       ctx.fillStyle = fg;
       ctx.beginPath();
       ctx.arc(fx, fy, frad * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    for (var d = 0; d < 180; d++) {
+    var nDust = Math.round(180 * dens);
+    for (var d = 0; d < nDust; d++) {
       var du = rnd();
-      var dy = topY - 20 + du * (treeH + 60);
-      var dx = cx + (rnd() - 0.5) * (140 + du * 640);
-      drawGlowDot(dx, dy, 0.7 + rnd() * 1.8, 0.2 + rnd() * 0.55);
+      drawGlowDot(cx + (rnd() - 0.5) * (140 + du * 640), topY - 20 + du * (treeH + 60), 0.7 + rnd() * 1.8, 0.2 + rnd() * 0.55);
     }
 
-    var starY = topY - 8;
-    var topGlow = ctx.createRadialGradient(cx, starY, 0, cx, starY, 95);
-    topGlow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    topGlow.addColorStop(0.22, 'rgba(252, 215, 255, 0.85)');
-    topGlow.addColorStop(0.5, 'rgba(215, 125, 255, 0.32)');
-    topGlow.addColorStop(1, 'rgba(160, 60, 240, 0)');
-    ctx.fillStyle = topGlow;
-    ctx.beginPath();
-    ctx.arc(cx, starY, 95, 0, Math.PI * 2);
-    ctx.fill();
-
-    var rays = [
-      { ang: -0.24, len: 135, w: 2.6 },
-      { ang: -0.24 + Math.PI * 0.5, len: 95, w: 2.2 },
-      { ang: 0.45, len: 70, w: 1.5 },
-      { ang: 0.45 + Math.PI * 0.5, len: 70, w: 1.5 }
-    ];
-    rays.forEach(function (ray) {
+    if (opts.text) {
       ctx.save();
-      ctx.translate(cx, starY);
-      ctx.rotate(ray.ang);
-      var rg = ctx.createLinearGradient(-ray.len, 0, ray.len, 0);
-      rg.addColorStop(0, 'rgba(255, 220, 255, 0)');
-      rg.addColorStop(0.35, 'rgba(245, 195, 255, 0.45)');
-      rg.addColorStop(0.5, 'rgba(255, 255, 255, 0.98)');
-      rg.addColorStop(0.65, 'rgba(245, 195, 255, 0.45)');
-      rg.addColorStop(1, 'rgba(255, 220, 255, 0)');
-      ctx.strokeStyle = rg;
-      ctx.lineWidth = ray.w;
-      ctx.beginPath();
-      ctx.moveTo(-ray.len, 0);
-      ctx.lineTo(ray.len, 0);
-      ctx.stroke();
+      ctx.font = 'italic 600 84px "Brush Script MT", "Segoe Script", "Snell Roundhand", "Apple Chancery", "Nanum Pen Script", Georgia, cursive';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = rgbaOf(pal.light, 0.95);
+      ctx.shadowBlur = 24;
+      var tg = ctx.createLinearGradient(cx - 260, botY + 80, cx + 260, botY + 145);
+      tg.addColorStop(0, rgbaOf(pal.light, 1));
+      tg.addColorStop(0.5, '#FFFFFF');
+      tg.addColorStop(1, rgbaOf(pal.mid, 1));
+      ctx.fillStyle = tg;
+      ctx.fillText('Merry Christmas', cx, botY + 112);
+      ctx.shadowBlur = 8;
+      ctx.fillText('Merry Christmas', cx, botY + 112);
       ctx.restore();
-    });
+    }
 
+    // 반짝일 자리: 나선 앞쪽 + 트리 안 여기저기
+    var sparks = [];
+    var nSp = Math.round(130 * Math.max(0.6, dens));
+    for (var q = 0; q < nSp; q++) {
+      var sx, sy;
+      if (q % 2 === 0) { var sp = spiralAt(rnd()); sx = sp.x + (rnd() - 0.5) * 14; sy = sp.y + (rnd() - 0.5) * 9; }
+      else { var tu = Math.pow(rnd(), 0.8); sx = cx + (rnd() - 0.5) * 2 * (10 + tu * 255) * 0.9; sy = topY + tu * treeH; }
+      sparks.push({ x: sx, y: sy, r: 1.6 + Math.pow(rnd(), 2) * 4.2, ph: rnd() * Math.PI * 2, sp: 0.0012 + rnd() * 0.0026, big: rnd() < 0.16 });
+    }
+    return sparks;
+  }
+
+  // 빛 알갱이 그림 (팔레트마다 한 번)
+  function makeSprite(pal) {
+    var c = document.createElement('canvas');
+    c.width = c.height = 64;
+    var g2 = c.getContext('2d');
+    var g = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.4, rgbaOf(pal.light, 0.6));
+    g.addColorStop(1, rgbaOf(pal.mid, 0));
+    g2.fillStyle = g;
+    g2.fillRect(0, 0, 64, 64);
+    return c;
+  }
+
+  var sparkleTrees = [];
+  var sparkleStarted = false;
+
+  function addSparkleTree(cv, palName, opts) {
+    var pal = SPARKLE_PALETTES[palName] || SPARKLE_PALETTES.purple;
+    var sparks = paintSparkleTree(cv, pal, opts);
+    var base = document.createElement('canvas');
+    base.width = cv.width; base.height = cv.height;
+    base.getContext('2d').drawImage(cv, 0, 0);
+    sparkleTrees.push({ cv: cv, base: base, pal: pal, sprite: makeSprite(pal), sparks: sparks, k: cv.width / 900, off: Math.random() * 10000 });
+  }
+
+  function drawSparkleFrame(tr, now) {
+    var ctx = tr.cv.getContext('2d');
+    var t = now + tr.off;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, tr.cv.width, tr.cv.height);
+    ctx.drawImage(tr.base, 0, 0);
+    ctx.setTransform(tr.k, 0, 0, tr.k, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    var spr = tr.sprite;
+
+    // 1) 깜빡이는 빛 알갱이
+    for (var i = 0; i < tr.sparks.length; i++) {
+      var s = tr.sparks[i];
+      var w = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
+      var a = w * w * w * w;
+      if (a < 0.04) continue;
+      var R = s.r * (2.6 + a * 1.6);
+      ctx.globalAlpha = Math.min(1, a * 0.95);
+      ctx.drawImage(spr, s.x - R, s.y - R, R * 2, R * 2);
+      if (s.big && a > 0.55) {                         // 큰 반짝임은 십자 빛살
+        var L = s.r * 7 * a;
+        ctx.globalAlpha = (a - 0.5) * 1.6;
+        ctx.drawImage(spr, s.x - L, s.y - 1.4, L * 2, 2.8);
+        ctx.drawImage(spr, s.x - 1.4, s.y - L, 2.8, L * 2);
+      }
+    }
+
+    // 2) 나선 줄을 따라 꼭대기로 올라가는 빛 (3개)
+    for (var c = 0; c < 3; c++) {
+      var head = 1 - (((t / 9000) + c / 3) % 1);       // 아래(1) → 위(0)
+      for (var j = 0; j < 14; j++) {
+        var uu = head + j * 0.0045;
+        if (uu < 0 || uu > 1) continue;
+        var p = spiralAt(uu);
+        var fade = (1 - j / 14) * (p.front > 0 ? 1 : 0.35);
+        var rr = (j === 0 ? 10 : 7) * (0.6 + uu * 0.6);
+        ctx.globalAlpha = fade * 0.9;
+        ctx.drawImage(spr, p.x - rr, p.y - rr, rr * 2, rr * 2);
+      }
+    }
+
+    // 3) 숨 쉬는 꼭대기 별
+    var pulse = 0.5 + 0.5 * Math.sin(t * 0.0021);
+    var SR = 46 + pulse * 26;
+    ctx.globalAlpha = 0.45 + pulse * 0.4;
+    ctx.drawImage(spr, SP_CX - SR, SP_TOP - 8 - SR, SR * 2, SR * 2);
+    var ray = 70 + pulse * 60;
+    ctx.globalAlpha = 0.3 + pulse * 0.45;
     ctx.save();
-    ctx.font = 'italic 600 84px "Brush Script MT", "Segoe Script", "Snell Roundhand", "Apple Chancery", "Nanum Pen Script", Georgia, cursive';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(235, 150, 255, 0.95)';
-    ctx.shadowBlur = 24;
-    var tg = ctx.createLinearGradient(cx - 260, botY + 80, cx + 260, botY + 145);
-    tg.addColorStop(0, '#F8D8FF');
-    tg.addColorStop(0.5, '#FFFFFF');
-    tg.addColorStop(1, '#E5A8FF');
-    ctx.fillStyle = tg;
-    ctx.fillText('Merry Christmas', cx, botY + 112);
-    ctx.shadowBlur = 8;
-    ctx.fillText('Merry Christmas', cx, botY + 112);
+    ctx.translate(SP_CX, SP_TOP - 8);
+    ctx.rotate(-0.24 + Math.sin(t * 0.0004) * 0.06);
+    ctx.drawImage(spr, -ray, -2.2, ray * 2, 4.4);
+    ctx.drawImage(spr, -2.2, -ray * 0.75, 4.4, ray * 1.5);
     ctx.restore();
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  function startSparkle() {
+    if (sparkleStarted) return;
+    sparkleStarted = true;
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduce) return;
+    var last = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (now - last < 33) return;                      // 초당 30번이면 충분
+      last = now;
+      if (document.hidden || document.documentElement.dataset.theme !== 'starlight') return;
+      for (var i = 0; i < sparkleTrees.length; i++) {
+        var cv = sparkleTrees[i].cv;
+        if (!cv.offsetWidth) continue;                  // 숨겨진 트리는 건너뜀
+        drawSparkleFrame(sparkleTrees[i], now);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function paintStarlightTree() {
+    if (sparkleTrees.length) return;
+    var cv = qs('#starlightCanvas');
+    if (!cv) return;
+    addSparkleTree(cv, 'purple', { text: true });
+    startSparkle();
+    // 양옆 작은 트리는 화면이 먼저 뜬 뒤에 그림
+    setTimeout(function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.starlight-side .sst'), function (c, idx) {
+        addSparkleTree(c, c.getAttribute('data-pal'), { density: 0.6, seed: 777 + idx * 131 });
+      });
+    }, 60);
   }
 
   /* 크리스마스 트리 실루엣 안에 들어가도록 x 범위와 후보 좌표를 계산합니다 */
@@ -396,8 +506,19 @@
   /* 큰 트리 양옆 작은 트리들(크리스마스 테마)의 화면 위치 — 방울을 걸 수 있는 삼각형 영역 */
   function sideTreeAreas() {
     var th = (state.settings && state.settings.theme) || document.documentElement.dataset.theme;
-    if (th !== 'christmas') return [];
     var out = [];
+    if (th === 'starlight') {
+      // 별빛 옆 트리(캔버스 가로 900 기준: 나선 꼭대기 105 · 밑 785 · 밑 반지름 270)
+      Array.prototype.forEach.call(document.querySelectorAll('.starlight-side .sst'), function (c) {
+        if (getComputedStyle(c).display === 'none') return;
+        var r = c.getBoundingClientRect();
+        if (r.width < 80 || r.height < 90) return;
+        var k = r.width / 900;
+        out.push({ cx: r.left + r.width / 2, top: r.top + 130 * k, bottom: r.top + 770 * k, halfW: 250 * k });
+      });
+      return out;
+    }
+    if (th !== 'christmas') return [];
     Array.prototype.forEach.call(document.querySelectorAll('.side-trees .st'), function (im) {
       if (!im.complete || !im.naturalWidth) return;
       if (getComputedStyle(im).display === 'none') return;

@@ -7,7 +7,7 @@
 <title>똑똑똑미술학원 — 방명록</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23FFD9E8'/%3E%3Ccircle cx='24' cy='28' r='5' fill='%23332A44'/%3E%3Ccircle cx='40' cy='28' r='5' fill='%23332A44'/%3E%3Cpath d='M22 40c4 6 16 6 20 0' stroke='%23332A44' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/base.css?v=20261217b">
-<link rel="stylesheet" href="css/display.css?v=20261217d">
+<link rel="stylesheet" href="css/display.css?v=20261217e">
 </head>
 <body>
   <div class="bg" aria-hidden="true">
@@ -120,6 +120,13 @@
     <!-- 별빛 크리스마스 트리 (퍼플 스파클 나선 트리 + Merry Christmas) -->
     <div class="starlight-scene" id="starlightScene" aria-hidden="true">
       <div class="snow-layer"></div>
+      <!-- 양옆 작은 별빛 트리 (왼쪽 하늘빛·금빛 / 오른쪽 민트빛·분홍빛) -->
+      <div class="starlight-side" aria-hidden="true">
+        <canvas class="sst sst-l-back"  data-pal="ice"  width="450" height="430"></canvas>
+        <canvas class="sst sst-l-front" data-pal="gold" width="450" height="430"></canvas>
+        <canvas class="sst sst-r-back"  data-pal="mint" width="450" height="430"></canvas>
+        <canvas class="sst sst-r-front" data-pal="pink" width="450" height="430"></canvas>
+      </div>
       <div class="starlight-tree-wrap">
         <canvas id="starlightCanvas" width="900" height="1020"></canvas>
       </div>
@@ -258,6 +265,6 @@
   <script src="js/relay.js?v=20261217b"></script>
   <script src="js/seed-data.js?v=20261217b"></script>
   <script src="js/music.js?v=20261217b"></script>
-  <script src="js/display.js?v=20261217c"></script>
+  <script src="js/display.js?v=20261217d"></script>
 </body>
 </html>
