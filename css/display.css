@@ -1032,6 +1032,35 @@ body.ui-hidden .touch-show {
   visibility: visible;
 }
 
+/* 큰 트리 양옆 작은 트리 숲 — 방울(트리 안)·QR·버튼을 가리지 않게 양쪽 가장자리 아래에 세움 */
+.side-trees { position: absolute; inset: 0; pointer-events: none; }
+.side-trees .st {
+  position: absolute;
+  width: auto;
+  transform-origin: 50% 100%;
+  animation: treeSway 7s ease-in-out infinite;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45));
+}
+/* 왼쪽: 뒤 나선 트리(흰 선) · 앞 금색 트리 · 큰 트리 옆 작은 초록 트리 */
+.st-l-back  { left: 1.2vw; bottom: 15vh; height: 34vh; opacity: .8; animation-duration: 8.5s;
+              filter: drop-shadow(0 0 6px rgba(255, 240, 200, .55)) drop-shadow(0 0 18px rgba(255, 220, 150, .25)); }
+.st-l-front { left: 7vw;   bottom: 8vh;  height: 46vh; animation-duration: 7.2s; animation-delay: -2s;
+              filter: drop-shadow(0 0 10px rgba(255, 190, 60, .45)) drop-shadow(0 12px 20px rgba(0, 0, 0, .4)); }
+.st-l-small { left: 19vw;  bottom: 4vh;  height: 21vh; opacity: .95; animation-duration: 6.4s; animation-delay: -4s; }
+/* 오른쪽: 뒤 별 트리(한 줄) · 앞 초록 지그재그 트리 (QR 상자 왼쪽) */
+.st-r-back  { right: .6vw; bottom: 9vh;  height: 42vh; opacity: .85; animation-duration: 9s; animation-delay: -3s;
+              filter: drop-shadow(0 0 8px rgba(120, 255, 160, .35)); }
+.st-r-front { right: 11vw; bottom: 6vh;  height: 45vh; animation-duration: 7.8s; animation-delay: -1s;
+              filter: drop-shadow(0 0 10px rgba(120, 255, 160, .35)) drop-shadow(0 12px 20px rgba(0, 0, 0, .4)); }
+@keyframes treeSway {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+/* 화면이 좁으면 뒤쪽 트리는 숨기고, 세로 화면에서는 모두 숨김 (방울 자리 확보) */
+@media (max-aspect-ratio: 3/2) { .st-l-back, .st-r-back, .st-l-small { display: none; } }
+@media (orientation: portrait) { .side-trees { display: none; } }
+@media (prefers-reduced-motion: reduce) { .side-trees .st { animation: none; } }
+
 .xmas-tree-wrap {
   position: absolute;
   left: 50%;
